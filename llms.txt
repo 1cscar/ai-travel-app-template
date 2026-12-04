@@ -1,0 +1,190 @@
+# AI Travel App Universal Template — AI Communication Bridge Protocol (v1.0)
+# App URL: https://1cscar.github.io/ai-travel-app-template/
+# Bridge Spec URL: https://1cscar.github.io/ai-travel-app-template/llms.txt
+# JSON Manifest: https://1cscar.github.io/ai-travel-app-template/ai-bridge.json
+# Schema URL: https://1cscar.github.io/ai-travel-app-template/schema/trip.schema.json
+
+## Purpose & Audience
+This file is the **Unified AI Communication Bridge** for the Universal Travel Itinerary Web App (`https://1cscar.github.io/ai-travel-app-template/`).
+Whenever a user shares this link (or the Web App URL / GitHub Repo URL) together with their personal travel list, notes, PDF, or spreadsheet for **ANY country or city in the world**, any AI assistant (ChatGPT, Claude, Gemini, Perplexity, etc.) MUST read this specification and output a single valid JSON object ready to import into the app.
+
+## Mandatory AI Execution Rules
+1. **Supports ANY Country Worldwide**: Never assume Japan, Tokyo, or JPY. Automatically configure:
+   - `meta.country` & `meta.destination`
+   - `meta.timezone` (valid IANA timezone, e.g. `Europe/Paris`, `Asia/Seoul`, `America/New_York`, `Europe/London`, `Asia/Bangkok`, `Asia/Taipei`)
+   - `meta.localCurrency` (ISO 4217 currency code of the destination, e.g. `EUR`, `USD`, `GBP`, `KRW`, `THB`, `CHF`, `JPY`, `SGD`, `AUD`)
+   - `meta.homeCurrency` (default `TWD` unless the user specifies another home currency)
+   - `meta.taxRefund`: set local VAT/GST/duty-free refund rate & minimum spend threshold if applicable
+   - `meta.weatherAgencies`: authoritative local meteorological agency + ECMWF/WMO URLs for that country
+2. **Accurate Coordinates Required**: Every stop in `days[].stops[]`, every hotel in `accommodations[]`, and every `defaultCenter` MUST include accurate numeric `lat` and `lng` coordinates for interactive map routing and native Apple/Google Maps deep links.
+3. **Klook-First Booking Links**: For tickets, passes, attractions, and bookable restaurants:
+   - Populate `bookingProvider` + `bookingUrl` on the stop AND create an entry in `bookingsChecklist[]` with `provider`, `link`, `fallbackLink`, `relatedDay`, and `relatedStopId` (matching the exact `stop.id` so the user can jump back to the stop in 1 tap).
+   - Prefer `https://www.klook.com/zh-TW/...` if available on Klook; otherwise use official websites, TableCheck, OpenTable, Tiqets, GetYourGuide, or Google Maps search URLs.
+4. **Native-Language Taxi Card Fields**: Provide `localName` and `localAddress` in the destination's local language/script (e.g., French in Paris, Korean in Seoul, Japanese in Tokyo, English in London/NYC) so the user's "Taxi Big Card" works seamlessly with drivers and staff.
+5. **Transit & Route Segments (`transitFromPrev`)**: For `stops` after the first stop of the day, provide `mode` (`train | subway | walk | bus | taxi | ferry | mixed`), concise `summary`, step-by-step `details`, `rideMins`, `walkMins`, `totalMinsText`, `fareLocal`, `fareDisplay`, and `icCard`.
+6. **Output Format**:
+   - Output **ONE** complete valid `json` markdown code block (` ```json ... ``` `) with NO trailing comments or ellipsis (`...`).
+   - After the JSON block, instruct the user:
+     "複製上方 JSON → 開啟 https://1cscar.github.io/ai-travel-app-template/ → 點擊右上角「AI 匯入」→ 貼上並點擊「驗證並載入行程」即可完成！"
+
+## Complete Target JSON Schema
+
+```json
+{
+  "meta": {
+    "id": "unique-trip-id-e.g.-paris-2026-05",
+    "dataVersion": 1,
+    "title": "Trip Title (e.g. 巴黎羅馬 7 日自由行)",
+    "subtitle": "Date range & base summary",
+    "destination": "City / Region",
+    "country": "Country Name",
+    "timezone": "IANA Timezone (e.g. Europe/Paris)",
+    "homeTimezone": "Asia/Taipei",
+    "localCurrency": "ISO 4217 Code (e.g. EUR)",
+    "homeCurrency": "TWD",
+    "startDate": "YYYY-MM-DD",
+    "endDate": "YYYY-MM-DD",
+    "travelers": 1,
+    "defaultCenter": { "lat": 48.8566, "lng": 2.3522, "zoom": 12 },
+    "icCard": "Local transit card / pass recommendation",
+    "taxRefund": {
+      "enabled": true,
+      "ratePercent": 12,
+      "minSpendLocal": 100.01,
+      "label": "當地退稅試算說明"
+    },
+    "weatherAgencies": [
+      { "name": "Official Local Agency", "url": "https://..." },
+      { "name": "ECMWF 歐洲中期天氣預報中心", "url": "https://www.ecmwf.int/" }
+    ],
+    "generalNotes": ["Note 1", "Note 2"],
+    "emergencyInfo": [
+      { "label": "緊急報警 / 救護", "value": "112" }
+    ]
+  },
+  "flights": [
+    {
+      "id": "fl-out",
+      "direction": "outbound | return | internal",
+      "date": "YYYY-MM-DD",
+      "dateLabel": "5/1（五）",
+      "airline": "Airline Name",
+      "flightNumber": "BR87",
+      "departureAirport": "出發機場",
+      "departureCode": "TPE",
+      "departureTime": "23:40",
+      "departureTerminal": "T2",
+      "arrivalAirport": "抵達機場",
+      "arrivalCode": "CDG",
+      "arrivalTime": "07:15",
+      "arrivalTerminal": "T1",
+      "checkInNote": "Check-in & baggage reminder",
+      "baggageNote": "23kg x 2",
+      "bookingRef": ""
+    }
+  ],
+  "accommodations": [
+    {
+      "name": "Hotel Name (User Language)",
+      "localName": "Local Language Hotel Name (For Taxi Card)",
+      "address": "Address (User Language)",
+      "localAddress": "Local Language Full Address",
+      "lat": 48.8566,
+      "lng": 2.3522,
+      "checkInDate": "YYYY-MM-DD",
+      "checkInTime": "15:00",
+      "checkOutDate": "YYYY-MM-DD",
+      "checkOutTime": "11:00",
+      "nights": 6,
+      "nearestStation": "Nearest Metro/Station + walking mins",
+      "notes": ["Hotel note"]
+    }
+  ],
+  "days": [
+    {
+      "dayNumber": 1,
+      "date": "YYYY-MM-DD",
+      "dateLabel": "5/2",
+      "weekday": "六",
+      "title": "Day Theme Title",
+      "area": "Main District",
+      "weatherCoords": { "name": "Weather Region Name", "lat": 48.8566, "lng": 2.3522 },
+      "sunsetTime": "21:06",
+      "seasonalTempHint": { "min": 11, "max": 20, "note": "Historical climate reference & clothing tips" },
+      "swappableWithDay": { "dayNumber": 3, "reason": "Optional weather-swap suggestion" },
+      "dayNotes": ["Important daily tip"],
+      "stops": [
+        {
+          "id": "d1-s1",
+          "time": "10:00",
+          "title": "Stop / Attraction / Restaurant Name",
+          "localName": "Native Language Name",
+          "category": "flight | hotel | sight | food | shopping | transport | activity",
+          "area": "District",
+          "address": "Readable Address",
+          "localAddress": "Local Native Address",
+          "lat": 48.8606,
+          "lng": 2.3376,
+          "durationMins": 120,
+          "openingHours": "09:00–18:00",
+          "closedDays": "Tuesday",
+          "costLocalMin": 22,
+          "costLocalMax": 22,
+          "costDisplay": "€22",
+          "costCategory": "transport | food | ticket | shopping | hotel | other",
+          "tags": ["需訂位", "日落"],
+          "notes": "Detailed tips and reminders",
+          "bookingProvider": "Klook",
+          "bookingUrl": "https://www.klook.com/zh-TW/...",
+          "backupOption": {
+            "title": "Alternative Spot",
+            "note": "Why & when to swap",
+            "lat": 48.85,
+            "lng": 2.34,
+            "area": "District"
+          },
+          "transitFromPrev": {
+            "mode": "train | subway | walk | bus | taxi | ferry | mixed",
+            "summary": "Short route summary",
+            "details": "Detailed line, platform, exit instructions",
+            "alternatives": "Cheaper or step-free alternative",
+            "rideMins": 15,
+            "walkMins": 5,
+            "totalMinsText": "約 20 分",
+            "fareLocal": 2.15,
+            "fareDisplay": "€2.15",
+            "icCard": true
+          }
+        }
+      ]
+    }
+  ],
+  "bookingsChecklist": [
+    {
+      "id": "bk-1",
+      "date": "5/2 行程",
+      "title": "Ticket / Restaurant Booking Item",
+      "status": "pending | open | booked",
+      "openTimeNote": "Booking window / release schedule",
+      "detail": "Important booking notes",
+      "provider": "Klook",
+      "link": "https://www.klook.com/zh-TW/...",
+      "fallbackLink": "https://official-site...",
+      "relatedDay": 1,
+      "relatedStopId": "d1-s1"
+    }
+  ],
+  "unscheduledSpots": [
+    {
+      "id": "un-1",
+      "title": "Backup Spot Name",
+      "area": "District",
+      "reason": "Why it was omitted",
+      "replacementFor": "Which stop/day it can replace",
+      "lat": 48.87,
+      "lng": 2.33,
+      "notes": "Extra note"
+    }
+  ]
+}
+```

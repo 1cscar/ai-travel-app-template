@@ -1,0 +1,688 @@
+{
+  "protocolVersion": "1.0",
+  "appUrl": "https://1cscar.github.io/ai-travel-app-template/",
+  "llmsTxtUrl": "https://1cscar.github.io/ai-travel-app-template/llms.txt",
+  "schemaUrl": "https://1cscar.github.io/ai-travel-app-template/schema/trip.schema.json",
+  "instructionsForAI": [
+    "Support ANY country or city worldwide (do not hardcode Japan or JPY).",
+    "Set accurate meta.timezone (IANA), meta.localCurrency (ISO 4217), meta.taxRefund, and meta.weatherAgencies for the destination.",
+    "Provide accurate numeric lat and lng for defaultCenter, accommodations[], and every stop in days[].stops[].",
+    "Prefer Klook URLs (https://www.klook.com/zh-TW/...) for tickets/reservations in bookingUrl and bookingsChecklist[], falling back to official sites/TableCheck/OpenTable/Google Maps when unavailable.",
+    "Populate relatedDay and relatedStopId on bookingsChecklist[] items so users can jump straight back to that exact stop.",
+    "Output ONE complete valid json markdown code block and instruct the user to paste it into AI 匯入 on https://1cscar.github.io/ai-travel-app-template/."
+  ],
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://travel-template.local/schema/trip.schema.json",
+    "title": "Travel Itinerary Template Schema",
+    "description": "AI-friendly travel itinerary schema supporting flights, accommodations, multi-day timelines, transit legs, live currency & weather coordinates, bookings checklist, and unscheduled backup spots.",
+    "type": "object",
+    "required": [
+      "meta",
+      "days"
+    ],
+    "properties": {
+      "meta": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "destination",
+          "timezone",
+          "localCurrency",
+          "homeCurrency"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "dataVersion": {
+            "type": "integer"
+          },
+          "isTemplatePlaceholder": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA timezone e.g. Europe/Paris, Asia/Seoul, America/New_York"
+          },
+          "homeTimezone": {
+            "type": "string",
+            "default": "Asia/Taipei"
+          },
+          "localCurrency": {
+            "type": "string",
+            "description": "ISO 4217 currency code e.g. EUR, USD, KRW, JPY, GBP"
+          },
+          "homeCurrency": {
+            "type": "string",
+            "default": "TWD"
+          },
+          "startDate": {
+            "type": "string",
+            "description": "YYYY-MM-DD"
+          },
+          "endDate": {
+            "type": "string",
+            "description": "YYYY-MM-DD"
+          },
+          "travelers": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          },
+          "defaultCenter": {
+            "type": "object",
+            "required": [
+              "lat",
+              "lng",
+              "zoom"
+            ],
+            "properties": {
+              "lat": {
+                "type": "number"
+              },
+              "lng": {
+                "type": "number"
+              },
+              "zoom": {
+                "type": "integer"
+              }
+            }
+          },
+          "icCard": {
+            "type": "string"
+          },
+          "taxRefund": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "ratePercent": {
+                "type": "number"
+              },
+              "minSpendLocal": {
+                "type": "number"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          },
+          "weatherAgencies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "generalNotes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "emergencyInfo": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "flights": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "direction",
+            "date",
+            "departureAirport",
+            "arrivalAirport"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "direction": {
+              "type": "string",
+              "enum": [
+                "outbound",
+                "return",
+                "internal"
+              ]
+            },
+            "date": {
+              "type": "string"
+            },
+            "dateLabel": {
+              "type": "string"
+            },
+            "airline": {
+              "type": "string"
+            },
+            "flightNumber": {
+              "type": "string"
+            },
+            "departureAirport": {
+              "type": "string"
+            },
+            "departureCode": {
+              "type": "string"
+            },
+            "departureTime": {
+              "type": "string"
+            },
+            "departureTerminal": {
+              "type": "string"
+            },
+            "arrivalAirport": {
+              "type": "string"
+            },
+            "arrivalCode": {
+              "type": "string"
+            },
+            "arrivalTime": {
+              "type": "string"
+            },
+            "arrivalTerminal": {
+              "type": "string"
+            },
+            "checkInNote": {
+              "type": "string"
+            },
+            "bookingRef": {
+              "type": "string"
+            },
+            "baggageNote": {
+              "type": "string"
+            },
+            "costLocal": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "accommodations": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "name",
+            "address",
+            "lat",
+            "lng"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "localName": {
+              "type": "string"
+            },
+            "address": {
+              "type": "string"
+            },
+            "localAddress": {
+              "type": "string"
+            },
+            "lat": {
+              "type": "number"
+            },
+            "lng": {
+              "type": "number"
+            },
+            "checkInDate": {
+              "type": "string"
+            },
+            "checkInTime": {
+              "type": "string"
+            },
+            "checkOutDate": {
+              "type": "string"
+            },
+            "checkOutTime": {
+              "type": "string"
+            },
+            "nearestStation": {
+              "type": "string"
+            },
+            "bookingRef": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "costLocalTotal": {
+              "type": "number"
+            },
+            "nights": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "days": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": [
+            "dayNumber",
+            "dateLabel",
+            "title",
+            "stops"
+          ],
+          "properties": {
+            "dayNumber": {
+              "type": "integer"
+            },
+            "date": {
+              "type": "string"
+            },
+            "dateLabel": {
+              "type": "string"
+            },
+            "weekday": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "area": {
+              "type": "string"
+            },
+            "weatherCoords": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "lat": {
+                  "type": "number"
+                },
+                "lng": {
+                  "type": "number"
+                }
+              }
+            },
+            "sunsetTime": {
+              "type": "string"
+            },
+            "seasonalTempHint": {
+              "type": "object",
+              "properties": {
+                "min": {
+                  "type": "number"
+                },
+                "max": {
+                  "type": "number"
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            },
+            "swappableWithDay": {
+              "type": "object",
+              "properties": {
+                "dayNumber": {
+                  "type": "integer"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            },
+            "dayNotes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "stops": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "time",
+                  "title",
+                  "category",
+                  "lat",
+                  "lng"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "time": {
+                    "type": "string"
+                  },
+                  "endTime": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "localName": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "flight",
+                      "hotel",
+                      "sight",
+                      "food",
+                      "shopping",
+                      "transport",
+                      "activity"
+                    ]
+                  },
+                  "area": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "localAddress": {
+                    "type": "string"
+                  },
+                  "lat": {
+                    "type": "number"
+                  },
+                  "lng": {
+                    "type": "number"
+                  },
+                  "durationMins": {
+                    "type": "integer"
+                  },
+                  "openingHours": {
+                    "type": "string"
+                  },
+                  "closedDays": {
+                    "type": "string"
+                  },
+                  "costLocalMin": {
+                    "type": "number"
+                  },
+                  "costLocalMax": {
+                    "type": "number"
+                  },
+                  "costDisplay": {
+                    "type": "string"
+                  },
+                  "costCategory": {
+                    "type": "string",
+                    "enum": [
+                      "transport",
+                      "food",
+                      "ticket",
+                      "shopping",
+                      "hotel",
+                      "other"
+                    ]
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "notes": {
+                    "type": "string"
+                  },
+                  "bookingUrl": {
+                    "type": "string"
+                  },
+                  "bookingProvider": {
+                    "type": "string"
+                  },
+                  "backupOption": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string"
+                      },
+                      "note": {
+                        "type": "string"
+                      },
+                      "lat": {
+                        "type": "number"
+                      },
+                      "lng": {
+                        "type": "number"
+                      },
+                      "area": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "transitFromPrev": {
+                    "type": "object",
+                    "properties": {
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "train",
+                          "subway",
+                          "walk",
+                          "bus",
+                          "taxi",
+                          "ferry",
+                          "mixed"
+                        ]
+                      },
+                      "summary": {
+                        "type": "string"
+                      },
+                      "details": {
+                        "type": "string"
+                      },
+                      "alternatives": {
+                        "type": "string"
+                      },
+                      "rideMins": {
+                        "type": "integer"
+                      },
+                      "walkMins": {
+                        "type": "integer"
+                      },
+                      "totalMinsText": {
+                        "type": "string"
+                      },
+                      "fareLocal": {
+                        "type": "number"
+                      },
+                      "fareDisplay": {
+                        "type": "string"
+                      },
+                      "icCard": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "bookingsChecklist": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "title"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "open",
+                "booked"
+              ]
+            },
+            "openTimeNote": {
+              "type": "string"
+            },
+            "detail": {
+              "type": "string"
+            },
+            "provider": {
+              "type": "string"
+            },
+            "link": {
+              "type": "string"
+            },
+            "fallbackLink": {
+              "type": "string"
+            },
+            "relatedDay": {
+              "type": "integer"
+            },
+            "relatedStopId": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "unscheduledSpots": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "title"
+          ],
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "area": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "replacementFor": {
+              "type": "string"
+            },
+            "lat": {
+              "type": "number"
+            },
+            "lng": {
+              "type": "number"
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "blankTemplate": {
+    "meta": {
+      "id": "universal-template-blank",
+      "dataVersion": 1,
+      "isTemplatePlaceholder": true,
+      "title": "AI 通用旅遊行程模板",
+      "subtitle": "全球適用 · 複製連結給任何 AI 生成",
+      "destination": "全球任何國家與城市",
+      "country": "",
+      "timezone": "UTC",
+      "homeTimezone": "Asia/Taipei",
+      "localCurrency": "USD",
+      "homeCurrency": "TWD",
+      "startDate": "",
+      "endDate": "",
+      "travelers": 1,
+      "defaultCenter": {
+        "lat": 25.033,
+        "lng": 121.5654,
+        "zoom": 3
+      },
+      "icCard": "依各目的地設定當地交通卡或通勤票券",
+      "taxRefund": {
+        "enabled": false,
+        "ratePercent": 0,
+        "minSpendLocal": 0,
+        "label": "依目的地免稅／退稅門檻設定"
+      },
+      "weatherAgencies": [
+        {
+          "name": "ECMWF 歐洲中期天氣預報中心",
+          "url": "https://www.ecmwf.int/"
+        },
+        {
+          "name": "WMO 世界氣象組織官方都市預報",
+          "url": "https://worldweather.wmo.int/"
+        },
+        {
+          "name": "中央氣象署 CWA",
+          "url": "https://www.cwa.gov.tw/"
+        }
+      ],
+      "generalNotes": [
+        "將本模板連結連同你的旅遊清單（文字、表格、PDF，不限國家）交給任何 AI，即可產出可匯入的完整行程 JSON。",
+        "貼上 AI 產出的 JSON 後，系統會自動切換成該國時區時鐘、當地與本國即時匯率換算、當地權威氣象與互動地圖。"
+      ],
+      "emergencyInfo": []
+    },
+    "flights": [],
+    "accommodations": [],
+    "days": [],
+    "bookingsChecklist": [],
+    "unscheduledSpots": []
+  }
+}
