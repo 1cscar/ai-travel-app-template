@@ -16,7 +16,7 @@ Whenever a user shares this link (or the Web App URL / GitHub Repo URL) together
    - `meta.homeCurrency` (default `TWD` unless the user specifies another home currency)
    - `meta.taxRefund`: set local VAT/GST/duty-free refund rate & minimum spend threshold if applicable
    - `meta.weatherAgencies`: authoritative local meteorological agency + ECMWF/WMO URLs for that country
-2. **Accurate Coordinates Required**: Every stop in `days[].stops[]`, every hotel in `accommodations[]`, and every `defaultCenter` MUST include accurate numeric `lat` and `lng` coordinates for interactive map routing and native Apple/Google Maps deep links.
+2. **Accurate Coordinates Required**: Every stop in `days[].stops[]`, every hotel in `accommodations[]`, and every `defaultCenter` MUST include accurate numeric `lat` and `lng` coordinates for interactive OpenStreetMap routing and Google Maps deep links.
 3. **Klook-First Booking Links**: For tickets, passes, attractions, and bookable restaurants:
    - Populate `bookingProvider` + `bookingUrl` on the stop AND create an entry in `bookingsChecklist[]` with `provider`, `link`, `fallbackLink`, `relatedDay`, and `relatedStopId` (matching the exact `stop.id` so the user can jump back to the stop in 1 tap).
    - Prefer `https://www.klook.com/zh-TW/...` if available on Klook; otherwise use official websites, TableCheck, OpenTable, Tiqets, GetYourGuide, or Google Maps search URLs.
